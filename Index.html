@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sixty Second Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="wght@500;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap">https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Caveat:wght@500;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board: #1e3a30;
+    --board-dark: #16281f;
+    --chalk: #f1ede1;
+    --chalk-dim: #cfd8c9;
+    --yellow: #e8c468;
+    --coral: #e2857a;
+    --blue: #8fb9c9;
+    --wood: #6b4a34;
+    --wood-dark: #4d3323;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--wood-dark);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 2px, transparent 2px, transparent 40px);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Inter', sans-serif;
+    color:var(--chalk);
+    padding:20px;
+  }
+  .frame{
+    width:100%;
+    max-width:760px;
+    background: linear-gradient(180deg, var(--wood) 0%, var(--wood-dark) 100%);
+    border-radius:14px;
+    padding:14px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.5), inset 0 0 0 3px rgba(0,0,0,0.2);
+  }
+  .board{
+    position:relative;
+    background:
+      radial-gradient(ellipse at 20% 15%, rgba(255,255,255,0.05), transparent 45%),
+      radial-gradient(ellipse at 80% 85%, rgba(255,255,255,0.04), transparent 50%),
+      var(--board);
+    border-radius:6px;
+    padding:28px 26px 22px;
+    min-height:520px;
+    overflow:hidden;
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.45);
+  }
+  .board::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, transparent 1px, transparent 3px);
+    pointer-events:none;
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:6px;
+  }
+  .title{
+    font-family:'Permanent Marker', cursive;
+    font-size:26px;
+    color:var(--chalk);
+    letter-spacing:0.5px;
+    transform: rotate(-1deg);
+    text-shadow: 0 0 8px rgba(241,237,225,0.15);
+  }
+  .subtitle{
+    font-family:'Caveat', cursive;
+    font-size:17px;
+    color:var(--chalk-dim);
+    margin-top:-4px;
+  }
+  .stats{
+    text-align:right;
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    color:var(--chalk-dim);
+    line-height:1.6;
+  }
+  .stats b{ color:var(--yellow); font-size:15px; }
+  .timer-wrap{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin: 10px 0 22px;
+  }
+  .clock{
+    position:relative;
+    width:58px; height:58px;
+    flex-shrink:0;
+  }
+  .clock svg{ width:100%; height:100%; transform: rotate(-90deg); }
+  .clock circle.track{ fill:none; stroke: rgba(241,237,225,0.15); stroke-width:5; }
+  .clock circle.fill{ fill:none; stroke: var(--yellow); stroke-width:5; stroke-linecap:round; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+  .clock .num{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:16px;
+  }
+  .timer-bar{
+    flex:1;
+    height:10px;
+    background: rgba(0,0,0,0.25);
+    border-radius:6px;
+    overflow:hidden;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+  }
+  .timer-bar-fill{
+    height:100%;
+    background: linear-gradient(90deg, var(--yellow), var(--coral));
+    width:100%;
+    transition: width 1s linear;
+  }
+  .qrow{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .qtag{
+    display:inline-block;
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color: var(--board-dark);
+    background: var(--blue);
+    padding:3px 9px;
+    border-radius:3px;
+    opacity:0.9;
+  }
+  .copy-btn{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    color: var(--chalk-dim);
+    background: transparent;
+    border:1px solid rgba(241,237,225,0.35);
+    border-radius:4px;
+    padding:4px 10px;
+    cursor:pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .copy-btn:hover{ border-color: var(--chalk); color: var(--chalk); background: rgba(241,237,225,0.06); }
+  .copy-btn.copied{ border-color: var(--yellow); color: var(--yellow); }
+  .question{
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:21px;
+    line-height:1.45;
+    color:var(--chalk);
+    margin-bottom:22px;
+    min-height:80px;
+  }
+  .choices{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+  }
+  @media (max-width:520px){ .choices{ grid-template-columns:1fr; } }
+  .choice{
+    text-align:left;
+    background: transparent;
+    border:2px solid rgba(241,237,225,0.35);
+    border-radius:8px;
+    color:var(--chalk);
+    font-family:'Inter', sans-serif;
+    font-size:15px;
+    font-weight:500;
+    padding:12px 14px;
+    cursor:pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  .choice:hover{ border-color: var(--chalk); background: rgba(241,237,225,0.06); }
+  .choice:active{ transform: scale(0.98); }
+  .choice.correct{ border-color: var(--yellow); background: rgba(232,196,104,0.18); }
+  .choice.wrong{ border-color: var(--coral); background: rgba(226,133,122,0.18); }
+  .choice[disabled]{ cursor:default; }
+  .feedback{
+    margin-top:16px;
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:15px;
+    color: var(--yellow);
+    min-height:26px;
+  }
+  .eraser-wipe{
+    position:absolute; inset:0;
+    background: var(--board);
+    transform: scaleX(0);
+    transform-origin: left;
+    z-index:5;
+    pointer-events:none;
+  }
+  .eraser-wipe.active{
+    animation: wipe 0.55s ease-in-out forwards;
+  }
+  @keyframes wipe{
+    to{ transform: scaleX(1); }
+  }
+  .endcard{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    background: var(--board);
+    z-index:6;
+    padding:20px;
+  }
+  .endcard.hidden{ display:none; }
+  .endcard h2{
+    font-family:'Permanent Marker', cursive;
+    font-size:32px;
+    margin:0 0 8px;
+    color:var(--yellow);
+  }
+  .endcard p{
+    font-family:'Caveat', cursive;
+    font-size:22px;
+    margin:4px 0;
+    color: var(--chalk-dim);
+  }
+  .endcard .big{
+    font-family:'Space Mono', monospace;
+    font-size:44px;
+    font-weight:700;
+    color:var(--chalk);
+    margin: 10px 0;
+  }
+  .endcard small{
+    margin-top:18px;
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    color: var(--chalk-dim);
+    opacity:0.7;
+  }
+  footer.tray{
+    margin-top:10px;
+    text-align:center;
+    font-family:'Caveat', cursive;
+    font-size:15px;
+    color: rgba(241,237,225,0.5);
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="board" id="board">
+    <div class="eraser-wipe" id="wipe"></div>
+    <div class="endcard hidden" id="endcard">
+      <h2>Time's up.</h2>
+      <p>Correct answers this round</p>
+      <div class="big" id="finalScore">0</div>
+      <p id="bestLine">Best: 0</p>
+      <small>New round starting…</small>
+    </div>
+    <header>
+      <div>
+        <div class="title">Sixty Second Ledger</div>
+        <div class="subtitle">university-level accounting, one minute at a time</div>
+      </div>
+      <div class="stats">
+        SCORE <b id="score">0</b><br>
+        BEST <span id="best">0</span>
+      </div>
+    </header>
+    <div class="timer-wrap">
+      <div class="clock">
+        <svg viewBox="0 0 60 60">
+          <circle class="track" cx="30" cy="30" r="26"></circle>
+          <circle class="fill" id="clockFill" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="num" id="clockNum">60</div>
+      </div>
+      <div class="timer-bar"><div class="timer-bar-fill" id="barFill"></div></div>
+    </div>
+    <div class="qrow">
+      <div class="qtag" id="qtag">PHYSICS</div>
+      <button class="copy-btn" id="copyBtn" type="button" title="Copy question">Copy</button>
+    </div>
+    <div class="question" id="question">Loading…</div>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+  <footer class="tray">chalk provided · eraser included</footer>
+</div>
+<script>
+const QUESTIONS = [
+  {tag:"Financial Acct", q:"Under the accrual basis of accounting, revenue is recognized when:", choices:["Cash is received","It is earned, regardless of when cash is received","The invoice is printed","The fiscal year ends"], a:1},
+  {tag:"Financial Acct", q:"Which financial statement reports a company's assets, liabilities, and equity at a single point in time?", choices:["Income statement","Statement of cash flows","Balance sheet","Statement of retained earnings"], a:2},
+  {tag:"Financial Acct", q:"The fundamental accounting equation is:", choices:["Assets = Liabilities − Equity","Assets = Liabilities + Equity","Assets + Liabilities = Equity","Revenue − Expenses = Assets"], a:1},
+  {tag:"Financial Acct", q:"Depreciation is best described as:", choices:["A cash outflow each period","The allocation of an asset's cost over its useful life","An increase in asset market value","A liability owed to shareholders"], a:1},
+  {tag:"Financial Acct", q:"Under the matching principle, expenses should be recognized:", choices:["When cash is paid","In the period they help generate revenue","At the start of the fiscal year","Only when incurred for inventory"], a:1},
+  {tag:"Financial Acct", q:"A debit to an asset account will:", choices:["Decrease the asset","Increase the asset","Have no effect","Increase a liability"], a:1},
+  {tag:"Managerial Acct", q:"Fixed costs, per unit, behave in what way as production volume increases?", choices:["They increase per unit","They decrease per unit","They remain constant per unit","They become variable"], a:1},
+  {tag:"Managerial Acct", q:"Contribution margin is calculated as:", choices:["Sales revenue minus variable costs","Sales revenue minus fixed costs","Gross profit minus operating expenses","Net income plus taxes"], a:0},
+  {tag:"Managerial Acct", q:"Break-even point in units is calculated as:", choices:["Fixed costs ÷ contribution margin per unit","Variable costs ÷ sales price","Total costs ÷ total revenue","Fixed costs × contribution margin"], a:0},
+  {tag:"Managerial Acct", q:"A relevant cost for short-term decision making is one that:", choices:["Has already been incurred","Differs between the alternatives being considered","Is always fixed","Appears on the balance sheet"], a:1},
+  {tag:"Cost Accounting", q:"Job order costing is most appropriate for a company that:", choices:["Produces identical units continuously","Produces customized products or services in distinct batches","Only tracks period costs","Never allocates overhead"], a:1},
+  {tag:"Cost Accounting", q:"Under absorption costing, fixed manufacturing overhead is:", choices:["Expensed immediately as a period cost","Treated as a product cost and included in inventory","Ignored entirely","Allocated only to selling expenses"], a:1},
+  {tag:"Cost Accounting", q:"An unfavorable direct materials price variance means:", choices:["Actual price paid was less than standard price","Actual price paid was more than standard price","Actual quantity used was less than standard","Standard costs were understated"], a:1},
+  {tag:"Auditing", q:"The primary purpose of an external audit is to:", choices:["Guarantee a company will not go bankrupt","Provide reasonable assurance that financial statements are free of material misstatement","Prepare the company's tax return","Set the company's internal policies"], a:1},
+  {tag:"Auditing", q:"Which type of audit opinion indicates the financial statements are fairly presented with no exceptions?", choices:["Adverse opinion","Disclaimer of opinion","Unqualified (clean) opinion","Qualified opinion"], a:2},
+  {tag:"Auditing", q:"Segregation of duties is an internal control designed primarily to:", choices:["Speed up transaction processing","Reduce the risk of fraud and error by dividing key responsibilities","Reduce audit fees","Eliminate the need for reconciliations"], a:1},
+  {tag:"Taxation", q:"A tax deduction reduces:", choices:["Tax liability directly, dollar for dollar","Taxable income, before tax is calculated","Only the tax rate","Nothing if taken in a loss year"], a:1},
+  {tag:"Taxation", q:"Under a progressive tax system, the marginal tax rate:", choices:["Decreases as income rises","Stays the same regardless of income","Increases as income rises","Applies only to corporations"], a:2},
+  {tag:"Taxation", q:"A tax credit differs from a tax deduction because a credit:", choices:["Reduces tax liability dollar for dollar","Only reduces taxable income","Is only available to corporations","Cannot reduce tax owed below zero"], a:0},
+  {tag:"Statement Analysis", q:"The current ratio is calculated as:", choices:["Current assets ÷ current liabilities","Current liabilities ÷ current assets","Net income ÷ current assets","Total assets ÷ total liabilities"], a:0},
+  {tag:"Statement Analysis", q:"Return on equity (ROE) measures:", choices:["Net income relative to total assets","Net income relative to shareholders' equity","Revenue relative to expenses","Cash flow relative to debt"], a:1},
+  {tag:"Statement Analysis", q:"A high inventory turnover ratio generally suggests:", choices:["Inventory is selling slowly","Inventory is being sold and replaced quickly","The company is overstocked","Cost of goods sold is understated"], a:1},
+  {tag:"IFRS / GAAP", q:"A key difference between IFRS and US GAAP is that IFRS generally:", choices:["Prohibits the use of historical cost","Allows revaluation of certain fixed assets to fair value","Requires LIFO inventory costing","Bans depreciation entirely"], a:1},
+  {tag:"IFRS / GAAP", q:"Under both IFRS and GAAP, the going concern assumption presumes that:", choices:["A company will be liquidated within the year","A company will continue operating in the foreseeable future","Assets are always recorded at fair value","Revenue is recognized only upon cash receipt"], a:1},
+  {tag:"Corporate Finance", q:"The weighted average cost of capital (WACC) represents:", choices:["The cost of equity alone","A blended required return based on a firm's mix of debt and equity financing","The company's tax rate","The risk-free rate of return"], a:1},
+  {tag:"Corporate Finance", q:"Net present value (NPV) of a project is positive when:", choices:["The discounted cash inflows exceed the initial investment","The internal rate of return is below the discount rate","Cash flows are negative every year","The payback period exceeds the project's life"], a:0},
+  {tag:"Corporate Finance", q:"Financial leverage refers to a firm's use of:", choices:["Retained earnings only","Debt financing to amplify potential returns (and risk) to equity holders","Operating expenses to increase sales","Depreciation methods to reduce taxes"], a:1}
+];
+let deck = [];
+let current = null;
+let score = 0;
+let best = 0;
+let timeLeft = 60;
+let timerId = null;
+let answered = false;
+const CIRC = 163.36;
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const qtagEl = document.getElementById('qtag');
+const questionEl = document.getElementById('question');
+const choicesEl = document.getElementById('choices');
+const feedbackEl = document.getElementById('feedback');
+const clockNum = document.getElementById('clockNum');
+const clockFill = document.getElementById('clockFill');
+const barFill = document.getElementById('barFill');
+const wipeEl = document.getElementById('wipe');
+const endcard = document.getElementById('endcard');
+const finalScoreEl = document.getElementById('finalScore');
+const bestLineEl = document.getElementById('bestLine');
+const copyBtn = document.getElementById('copyBtn');
+async function copyQuestion(){
+  if(!current) return;
+  const text = current.q + '\n' + current.choices.map((c,i)=>String.fromCharCode(65+i)+') '+c).join('\n');
+  try{
+    await navigator.clipboard.writeText(text);
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); }catch(err){}
+    document.body.removeChild(ta);
+  }
+  copyBtn.textContent = 'Copied';
+  copyBtn.classList.add('copied');
+  setTimeout(()=>{ copyBtn.textContent = 'Copy'; copyBtn.classList.remove('copied'); }, 1200);
+}
+copyBtn.addEventListener('click', copyQuestion);
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+async function loadBest(){
+  try{
+    const r = await window.storage.get('best-score-accounting');
+    if(r && r.value){ best = parseInt(r.value,10) || 0; }
+  }catch(e){ best = 0; }
+  bestEl.textContent = best;
+}
+async function saveBest(){
+  try{ await window.storage.set('best-score-accounting', String(best)); }catch(e){}
+}
+function nextQuestion(){
+  if(deck.length === 0){ deck = shuffle(QUESTIONS); }
+  current = deck.pop();
+  answered = false;
+  feedbackEl.textContent = '';
+  qtagEl.textContent = current.tag.toUpperCase();
+  questionEl.textContent = current.q;
+  choicesEl.innerHTML = '';
+  const order = shuffle(current.choices.map((c,i)=>({text:c, correct:i===current.a})));
+  order.forEach(opt=>{
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = opt.text;
+    btn.onclick = () => selectChoice(btn, opt.correct);
+    choicesEl.appendChild(btn);
+  });
+}
+function selectChoice(btn, isCorrect){
+  if(answered) return;
+  answered = true;
+  const all = choicesEl.querySelectorAll('.choice');
+  all.forEach(b=>b.disabled = true);
+  if(isCorrect){
+    btn.classList.add('correct');
+    score++;
+    scoreEl.textContent = score;
+    feedbackEl.textContent = pick(["Correct.","Nice.","Right.","Good."]);
+  } else {
+    btn.classList.add('wrong');
+    all.forEach(b=>{ if(b.textContent === current.choices[current.a]) b.classList.add('correct'); });
+    feedbackEl.textContent = "Not quite.";
+  }
+  setTimeout(()=>{ if(timeLeft > 0) nextQuestion(); }, 550);
+}
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function tick(){
+  timeLeft--;
+  if(timeLeft < 0){ endRound(); return; }
+  clockNum.textContent = timeLeft;
+  const frac = timeLeft/60;
+  clockFill.style.strokeDashoffset = String(CIRC*(1-frac));
+  barFill.style.width = (frac*100)+'%';
+  if(timeLeft <= 10){
+    clockFill.style.stroke = 'var(--coral)';
+    barFill.style.background = 'var(--coral)';
+  }
+}
+async function endRound(){
+  clearInterval(timerId);
+  if(score > best){ best = score; bestEl.textContent = best; await saveBest(); }
+  finalScoreEl.textContent = score;
+  bestLineEl.textContent = 'Best: ' + best;
+  endcard.classList.remove('hidden');
+  wipeEl.classList.remove('active');
+  void wipeEl.offsetWidth;
+  wipeEl.classList.add('active');
+  setTimeout(startRound, 1600);
+}
+function startRound(){
+  endcard.classList.add('hidden');
+  wipeEl.classList.remove('active');
+  score = 0;
+  scoreEl.textContent = 0;
+  timeLeft = 60;
+  clockNum.textContent = 60;
+  clockFill.style.stroke = 'var(--yellow)';
+  clockFill.style.strokeDashoffset = '0';
+  barFill.style.background = 'linear-gradient(90deg, var(--yellow), var(--coral))';
+  barFill.style.width = '100%';
+  deck = shuffle(QUESTIONS);
+  nextQuestion();
+  clearInterval(timerId);
+  timerId = setInterval(tick, 1000);
+}
+(async function init(){
+  await loadBest();
+  startRound();
+})();
+</script>
+</body>
+</html>
